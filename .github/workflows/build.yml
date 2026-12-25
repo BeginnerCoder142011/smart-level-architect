@@ -12,6 +12,37 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Generate 256x256 Geode Mod Icon
+        shell: python
+        run: |
+          import struct, zlib, math
+          w = h = 256
+          rows = []
+          for y in range(h):
+              row = bytearray([0])
+              for x in range(w):
+                  dx, dy = (x - 128) / 128.0, (y - 128) / 128.0
+                  dist = math.hypot(dx, dy)
+                  diamond = abs(dx) + abs(dy)
+                  border = x < 10 or x >= w - 10 or y < 10 or y >= h - 10
+                  if border:
+                      r, g, b = 0, 230, 255
+                  elif 0.52 < diamond < 0.68:
+                      r, g, b = 255, 195, 35
+                  elif abs(dx) < 0.24 and abs(dy) < 0.24:
+                      r, g, b = 0, 245, 190
+                  elif 0.72 < dist < 0.78:
+                      r, g, b = 155, 85, 255
+                  else:
+                      r = int(16 + 26 * (x / w))
+                      g = int(18 + 30 * (y / h))
+                      b = int(48 + 68 * ((x + y) / (w + h)))
+                  row.extend([r, g, b, 255])
+              rows.append(bytes(row))
+          raw = b"".join(rows)
+          chunk = lambda t, d: struct.pack("!I", len(d)) + t + d + struct.pack("!I", zlib.crc32(t + d) & 0xffffffff)
+          png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+          open("logo.png", "wb").write(png)
       - name: Build Geode Mod (Win64)
         id: build
         uses: geode-sdk/build-geode-mod@main
