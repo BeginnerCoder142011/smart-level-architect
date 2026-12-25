@@ -1,47 +1,31 @@
 #pragma once
 #include <Geode/Geode.hpp>
-#include <Geode/ui/ScrollLayer.hpp>
 #include "GameplayAnalyzer.hpp"
 #include "LevelGenerator.hpp"
+#include <vector>
+#include <functional>
 
 using namespace geode::prelude;
 
-class SavedSongPickerPopup : public FLAlertLayer {
-protected:
-    std::function<void(const SavedSongEntry&)> m_onSelect;
-    std::vector<SavedSongEntry> m_songs;
-    geode::ScrollLayer* m_scrollLayer = nullptr;
-
-    bool init(std::function<void(const SavedSongEntry&)> onSelect);
-    void onSelectSongBtn(CCObject* sender);
-    void onClose(CCObject*);
-    void keyBackClicked() override;
-
-public:
-    static SavedSongPickerPopup* create(std::function<void(const SavedSongEntry&)> onSelect);
-};
-
-class ArchitectPopup : public FLAlertLayer {
+class ArchitectPopup : public geode::Popup {
 protected:
     LevelEditorLayer* m_editor = nullptr;
-    CCLabelBMFont* m_headerStatsLabel = nullptr;
-    CCLabelBMFont* m_songBannerLabel = nullptr;
-    geode::ScrollLayer* m_scrollLayer = nullptr;
-
     GenerationConfig m_cfg;
-    SavedSongEntry m_selectedSong;
+
+    CCLabelBMFont* m_summaryLabel = nullptr;
+    geode::ScrollLayer* m_scrollLayer = nullptr;
+    std::vector<CCLabelBMFont*> m_valueLabels;
+    std::vector<std::function<std::string()>> m_valueGetters;
 
     bool init(LevelEditorLayer* editor);
-    void rebuildOptionsList();
-    void updateHeaderBanner();
-    void applySongToCurrentLevel(int songID);
+    void buildScrollOptions();
+    void refreshAllLabels();
+    void openSongIDDialog();
 
-    void onOpenSongLibrary(CCObject*);
-    void onOptionButtonClicked(CCObject* sender);
-    void onGenerate(CCObject*);
-    void onClearTrace(CCObject*);
-    void onClose(CCObject*);
-    void keyBackClicked() override;
+    void onPrevOption(CCObject* sender);
+    void onNextOption(CCObject* sender);
+    void onGenerate(CCObject* sender);
+    void onResetTrace(CCObject* sender);
 
 public:
     static ArchitectPopup* create(LevelEditorLayer* editor);
