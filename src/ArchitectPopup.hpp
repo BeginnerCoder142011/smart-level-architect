@@ -1,36 +1,46 @@
 #pragma once
 #include <Geode/Geode.hpp>
+#include <Geode/ui/ScrollLayer.hpp>
 #include "GameplayAnalyzer.hpp"
 #include "LevelGenerator.hpp"
 
 using namespace geode::prelude;
 
+class SavedSongPickerPopup : public FLAlertLayer {
+protected:
+    std::function<void(const SavedSongEntry&)> m_onSelect;
+    std::vector<SavedSongEntry> m_songs;
+    geode::ScrollLayer* m_scrollLayer = nullptr;
+
+    bool init(std::function<void(const SavedSongEntry&)> onSelect);
+    void onSelectSongBtn(CCObject* sender);
+    void onClose(CCObject*);
+    void keyBackClicked() override;
+
+public:
+    static SavedSongPickerPopup* create(std::function<void(const SavedSongEntry&)> onSelect);
+};
+
 class ArchitectPopup : public FLAlertLayer {
 protected:
     LevelEditorLayer* m_editor = nullptr;
-    CCLabelBMFont* m_analysisLabel = nullptr;
-    CCLabelBMFont* m_decoLabel = nullptr;
-    CCLabelBMFont* m_sourceLabel = nullptr;
-    CCLabelBMFont* m_starsLabel = nullptr;
-    CCLabelBMFont* m_bpmLabel = nullptr;
+    CCLabelBMFont* m_headerStatsLabel = nullptr;
+    CCLabelBMFont* m_songBannerLabel = nullptr;
+    geode::ScrollLayer* m_scrollLayer = nullptr;
 
-    DecoTheme m_decoTheme = DecoTheme::NeonTech;
-    bool m_useRecorded = true;
-    int m_targetStars = 5;
-    int m_bpm = 130;
-    int m_bars = 16;
+    GenerationConfig m_cfg;
+    SavedSongEntry m_selectedSong;
 
     bool init(LevelEditorLayer* editor);
-    void refreshLabels();
+    void rebuildOptionsList();
+    void updateHeaderBanner();
+    void applySongToCurrentLevel(int songID);
 
-    void onToggleDeco(CCObject*);
-    void onToggleSource(CCObject*);
-    void onCycleStars(CCObject*);
-    void onCycleBPM(CCObject*);
+    void onOpenSongLibrary(CCObject*);
+    void onOptionButtonClicked(CCObject* sender);
     void onGenerate(CCObject*);
     void onClearTrace(CCObject*);
     void onClose(CCObject*);
-
     void keyBackClicked() override;
 
 public:
