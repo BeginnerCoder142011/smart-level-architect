@@ -15,10 +15,11 @@ enum class ActiveGamemode {
     Swing = 7
 };
 
-enum class DecoTheme {
-    LayoutOnly = 0,
-    NeonTech = 1,
-    ModernGlow = 2
+struct SavedSongEntry {
+    int songID = 0;
+    std::string title;
+    std::string artist;
+    std::string sizeText;
 };
 
 struct TrajectorySample {
@@ -35,7 +36,7 @@ struct TrajectorySample {
 struct InputEventSample {
     float x = 0.f;
     float y = 0.f;
-    bool pressed = true; // true = push, false = release
+    bool pressed = true;
     ActiveGamemode mode = ActiveGamemode::Cube;
     bool onGround = false;
     float timestamp = 0.f;
@@ -49,13 +50,13 @@ struct GameplayAnalysisReport {
     int totalClicks = 0;
     float averageCPS = 0.f;
     float peakCPS = 0.f;
-    float rhythmConsistency = 0.f; // 0.0 to 1.0
+    float rhythmConsistency = 0.f;
     float avgHeight = 105.f;
     float verticalSpan = 0.f;
     ActiveGamemode dominantMode = ActiveGamemode::Cube;
-    int estimatedStars = 4;
-    std::string difficultyLabel = "Hard 4*";
-    std::string styleSummary = "Balanced Flow";
+    int suggestedDifficultyIdx = 4; // Index into 14-tier difficulty list
+    std::string difficultyLabel = "Hard 5*";
+    std::string styleSummary = "Sightreadable Flow";
 };
 
 class GameplayAnalyzer {
@@ -73,14 +74,14 @@ public:
     const std::vector<InputEventSample>& inputs() const { return m_inputs; }
 
     GameplayAnalysisReport analyze() const;
-
-    // Query helper: interpolates recorded player Y at any world X
     bool sampleAtX(float targetX, TrajectorySample& outSample) const;
+
+    // Reads downloaded/saved custom songs directly from GD's MusicDownloadManager
+    static std::vector<SavedSongEntry> getSavedLibrarySongs();
 
 private:
     GameplayAnalyzer() = default;
     bool m_recording = false;
-    float m_elapsed = 0.f;
     std::vector<TrajectorySample> m_samples;
     std::vector<InputEventSample> m_inputs;
 };
