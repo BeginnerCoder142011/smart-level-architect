@@ -93,9 +93,9 @@ class $modify(SmartEditorUIHook, EditorUI) {
         menu->setPosition({0.f, 0.f});
         this->addChild(menu, 100);
 
-        auto spr = ButtonSprite::create("SmartGen", 62, true, "bigFont.fnt", "GJ_button_01.png", 24.f, 0.42f);
+        auto spr = ButtonSprite::create("SmartGen", 64, true, "bigFont.fnt", "GJ_button_01.png", 24.f, 0.42f);
         auto btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(SmartEditorUIHook::onOpenSmartGen));
-        btn->setPosition({winSize.width - 52.f, winSize.height - 82.f});
+        btn->setPosition({winSize.width - 54.f, winSize.height - 84.f});
         menu->addChild(btn);
 
         return true;
