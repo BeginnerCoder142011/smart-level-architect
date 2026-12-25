@@ -3,79 +3,92 @@
 #include <string>
 #include <vector>
 
-enum class DecoTheme {
-    LayoutOnly = 0,
-    NeonTech = 1,
-    ModernGlow = 2,
-    Classic19 = 3,
-    CyberSynthwave = 4,
-    MinimalClean = 5
+enum class SourceMode {
+    FromRecordedRun = 0,
+    ProceduralPhysics = 1,
+    HybridBlend = 2
 };
 
-enum class LengthMode {
-    ExactSeconds = 0,
-    ExactBars = 1,
-    FromPlaytest = 2
+enum class LengthUnit {
+    MusicalBars = 0,
+    ExactSeconds = 1,
+    ExactBlocks = 2,
+    MatchRecordedRun = 3
+};
+
+enum class OriginMode {
+    CameraCenter = 0,
+    EndOfLevel = 1,
+    RecordedStart = 2,
+    FixedStart300 = 3
+};
+
+enum class StructureFill {
+    PillarsToGround = 0,
+    GridCore = 1,
+    SolidBevel = 2,
+    HollowOutline = 3
 };
 
 struct GenerationConfig {
-    // Source & Song
-    float startX = 300.f;
-    bool useRecordedGameplay = false;
-    int selectedSongID = 0;
-    bool applySongToLevel = true;
-    int bpm = 130;
-    int beatSubdivision = 1;      // 1 = 1/1, 2 = 1/2, 3 = 1/3, 4 = 1/4
+    // 1-7: Source & Song
+    SourceMode sourceMode = SourceMode::FromRecordedRun;
+    bool applySong = true;
+    int songID = 701013;          // Default: What's a Future Funk? by LemKuuja
+    int bpm = 130;                // 60 - 300
+    int beatOffsetMs = 0;         // 0 - 500 ms
+    int beatSubdivision = 1;      // 1 = 1/1 beat, 2 = 1/2, 4 = 1/4, 3 = triplet
+    int syncIntensity = 85;       // 25 - 100 %
 
-    // Exact Length & Speed
-    LengthMode lengthMode = LengthMode::ExactSeconds;
-    int exactSeconds = 45;        // 5s .. 240s
-    int exactBars = 16;           // 4 .. 128 bars
-    int startSpeedIdx = 1;        // 0=0.5x, 1=1x, 2=2x, 3=3x, 4=4x
-    int speedChangeMode = 1;      // 0=None, 1=Chorus Boosts, 2=Progressive Ramp, 3=Dynamic
+    // 8-14: Exact Length & Object Budget
+    LengthUnit lengthUnit = LengthUnit::MusicalBars;
+    int exactBars = 16;           // 4 - 128
+    int exactSeconds = 45;        // 10 - 240
+    int exactBlocks = 600;        // 100 - 12000
+    int maxObjects = 2500;        // 0 = Unlimited, else 250..40000
+    OriginMode originMode = OriginMode::CameraCenter;
+    bool placeEndWall = false;
 
-    // Granular Difficulty & Fairness
-    int difficultyIdx = 4;        // 0=Auto 1* .. 13=Extreme Demon 10*
-    int difficultyCurve = 1;      // 0=Flat, 1=Build-Up, 2=Drop Climax, 3=Wave Heavy
-    int fairnessMargin = 18;      // 8 .. 45 units
-    int maxConsecutiveSpikes = 2; // 1 .. 4
-    int portalBufferIdx = 1;      // 0=0.5 beat, 1=1.0 beat, 2=1.5 beats, 3=2.0 beats
-    bool allowBlindTransitions = false;
+    // 15-22: Granular Difficulty & Fairness
+    int difficultyPreset = 0;     // 0 = Auto from Playtest, 1..14 = Auto 1* .. Extreme Demon
+    float fineDifficulty = 0.0f;  // -1.0 to +1.0
+    int fairnessMargin = 18;      // 10 - 45 units
+    float maxCPS = 6.5f;          // 2.0 - 12.0 CPS
+    int minReactionMs = 200;      // 120 - 450 ms
+    int portalBufferBlocks = 3;   // 1 - 6 blocks
+    bool antiBlindJump = true;
+    int maxSpikes = 0;            // 0 = Auto, 1, 2, 3
 
-    // Object Count Budget & Density
-    int maxObjectsCap = 5000;     // 500 .. 100000
-    int gameplayDensityIdx = 1;   // 0=Sparse, 1=Balanced, 2=Dense, 3=Packed
-    int decoDensityIdx = 1;       // 0=Minimal, 1=Standard, 2=Rich, 3=Ultra
+    // 23-32: Gamemode Weights (0 - 100)
+    bool allowModeSwitches = true;
+    int sectionBars = 2;          // 1, 2, 4, 8 bars per section
+    int weightCube = 80;
+    int weightShip = 65;
+    int weightBall = 55;
+    int weightUFO = 50;
+    int weightWave = 60;
+    int weightRobot = 40;
+    int weightSpider = 45;
+    int weightSwing = 35;
 
-    // Gamemodes
-    int modeRotationStyle = 0;    // 0=All Modes, 1=Classic 2.1, 2=2.2 Modern, 3=Single Mode
-    bool enableCube = true;
-    bool enableShip = true;
-    bool enableBall = true;
-    bool enableUFO = true;
-    bool enableWave = true;
-    bool enableRobot = true;
-    bool enableSpider = true;
-    bool enableSwing = true;
+    // 33-38: Speeds, Orbs, Pads & Portals
+    int baseSpeedIdx = 1;         // 0=0.5x, 1=1x, 2=2x, 3=3x, 4=4x, 5=Dynamic
+    bool allowSpeedChanges = true;
+    int orbMode = 2;              // 0=None, 1=Basic, 2=All Orbs
+    int padMode = 2;              // 0=None, 1=Basic, 2=All Pads
+    bool allowGravityPortals = true;
+    bool allowMiniPortals = false;
 
-    // Mechanics & 2.2 Features
-    int orbStyleIdx = 2;          // 0=OFF, 1=Basic, 2=Full Variety, 3=Orb Chains
-    int padStyleIdx = 2;          // 0=OFF, 1=Floor Pads, 2=Pads + Gravity Pads
-    int gravityPortalIdx = 1;     // 0=OFF, 1=Occasional, 2=Frequent
-    int mirrorReverseIdx = 0;     // 0=OFF, 1=2.2 Reverse, 2=Classic Mirror
-    int sizePortalIdx = 1;        // 0=OFF, 1=Mini Transitions, 2=Mixed
-    int dualModeIdx = 0;          // 0=OFF, 1=Symmetrical, 2=Asymmetrical
-    int structureStyleIdx = 2;    // 0=Flat, 1=Stepped Towers, 2=Floating Islands, 3=Caverns
-
-    // Decoration & Triggers
+    // 39-44: Decoration & Triggers
     DecoTheme decoTheme = DecoTheme::NeonTech;
-    bool decoBevelAnd3DL = true;
-    bool decoSawCores = true;
-    bool decoPulseRings = true;
-    bool decoBgColorPulses = true;
-    int cameraEffectIdx = 1;      // 0=OFF, 1=Beat Zoom, 2=Drop Zoom+Shake
-    bool autoGuidelines = true;
+    StructureFill structureFill = StructureFill::PillarsToGround;
+    bool topGlowTrim = true;
+    bool edge3DL = true;
+    bool sawPillarCores = true;
+    int colorPulseMode = 2;       // 0=OFF, 1=Subtle, 2=Energetic Drop Pulse
 
+    // Runtime computed start X
+    float resolvedStartX = 300.f;
     unsigned int seed = 0;
 };
 
@@ -99,8 +112,23 @@ public:
         int& outObjectCount
     );
 
-    static int estimateObjectCount(const GenerationConfig& cfg);
-    static const char* getDifficultyName(int idx);
-    static const char* getLengthCategory(int seconds);
-    static const char* getDecoThemeName(DecoTheme theme);
+private:
+    static std::string serializeObjects(const std::vector<GeneratedObject>& objects);
+    static void decorateBlockColumn(
+        std::vector<GeneratedObject>& out,
+        float x,
+        float topY,
+        float bottomY,
+        const GenerationConfig& cfg,
+        bool addSawCore,
+        int remainingObjBudget
+    );
+    static void addBeatColorPulses(
+        std::vector<GeneratedObject>& out,
+        float startX,
+        float endX,
+        float beatSpacingX,
+        const GenerationConfig& cfg,
+        int remainingObjBudget
+    );
 };
