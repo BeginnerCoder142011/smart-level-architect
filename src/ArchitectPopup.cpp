@@ -22,7 +22,6 @@ bool SavedSongPickerPopup::init(std::function<void(const SavedSongEntry&)> onSel
     float cx = winSize.width * 0.5f;
     float cy = winSize.height * 0.5f;
 
-    // Attach safely to FLAlertLayer's existing m_mainLayer & m_buttonMenu!
     auto bg = CCScale9Sprite::create("GJ_square02.png");
     bg->setContentSize({380.f, 245.f});
     bg->setPosition({cx, cy});
@@ -104,7 +103,6 @@ bool SavedSongPickerPopup::init(std::function<void(const SavedSongEntry&)> onSel
             rowMenu->addChild(useBtn);
         }
 
-        // Start scrolled cleanly to the top
         m_scrollLayer->m_contentLayer->setPositionY(viewH - totalH);
     }
 
@@ -153,7 +151,7 @@ bool ArchitectPopup::init(LevelEditorLayer* editor) {
 
     // Read current level custom song if already set
     if (m_editor && m_editor->m_levelSettings) {
-        int curID = m_editor->m_levelSettings->m_customSongID;
+        int curID = m_editor->m_levelSettings->m_songID;
         if (curID > 0) {
             m_cfg.selectedSongID = curID;
             m_selectedSong.songID = curID;
@@ -172,7 +170,6 @@ bool ArchitectPopup::init(LevelEditorLayer* editor) {
     float cx = winSize.width * 0.5f;
     float cy = winSize.height * 0.5f;
 
-    // Safely add children to FLAlertLayer's existing m_mainLayer & m_buttonMenu
     auto bg = CCScale9Sprite::create("GJ_square01.png");
     bg->setContentSize({440.f, 290.f});
     bg->setPosition({cx, cy});
@@ -189,7 +186,7 @@ bool ArchitectPopup::init(LevelEditorLayer* editor) {
     closeBtn->setPosition({cx - 208.f, cy + 133.f});
     m_buttonMenu->addChild(closeBtn);
 
-    // Top Saved Song Selection Bar (inspired by GD Custom Song Selection)
+    // Top Saved Song Selection Bar
     auto songBox = CCScale9Sprite::create("GJ_square05.png");
     songBox->setContentSize({404.f, 34.f});
     songBox->setPosition({cx, cy + 98.f});
@@ -311,7 +308,6 @@ void ArchitectPopup::rebuildOptionsList() {
         ? "Unlimited"
         : fmt::format("{} objs", m_cfg.maxObjectsCap);
 
-    // 42 Distinct Scrollable Options
     std::vector<OptionItem> items = {
         { 1,  "01. Generation Source",        m_cfg.useRecordedGameplay ? "From Playtest Run" : "Procedural Physics" },
         { 2,  "02. Auto-Apply Saved Song",    m_cfg.applySongToLevel ? "ON" : "OFF" },
@@ -469,8 +465,7 @@ void ArchitectPopup::onOptionButtonClicked(CCObject* sender) {
 
 void ArchitectPopup::applySongToCurrentLevel(int songID) {
     if (!m_editor || !m_editor->m_levelSettings || songID <= 0) return;
-    m_editor->m_levelSettings->m_customSongID = songID;
-    m_editor->m_levelSettings->m_songID = 0;
+    m_editor->m_levelSettings->m_songID = songID;
     if (m_editor->m_level) {
         m_editor->m_level->m_songID = songID;
     }
@@ -511,7 +506,6 @@ void ArchitectPopup::onGenerate(CCObject*) {
     std::string levelStr = LevelGenerator::generateLevelString(m_cfg, GameplayAnalyzer::get(), placedCount);
 
     if (!levelStr.empty() && placedCount > 0) {
-        // Spawn objects cleanly with Undo enabled; never pass nullptr to updateObjectColors!
         m_editor->createObjectsFromString(levelStr, false, false);
         if (m_editor->m_editorUI) {
             m_editor->m_editorUI->deselectAll();
