@@ -1,6 +1,9 @@
 #include "GameplayAnalyzer.hpp"
+#include <Geode/Geode.hpp>
 #include <numeric>
 #include <array>
+
+using namespace geode::prelude;
 
 GameplayAnalyzer& GameplayAnalyzer::get() {
     static GameplayAnalyzer instance;
@@ -10,18 +13,15 @@ GameplayAnalyzer& GameplayAnalyzer::get() {
 void GameplayAnalyzer::beginSession(float startX) {
     m_samples.clear();
     m_inputs.clear();
-    m_elapsed = 0.f;
     m_recording = true;
 }
 
 void GameplayAnalyzer::recordSample(const TrajectorySample& sample) {
     if (!m_recording) return;
-    // Keep roughly 60 samples per second (every ~5 editor units at 1x speed)
     if (!m_samples.empty()) {
         float dx = sample.x - m_samples.back().x;
         if (dx < 4.5f && dx >= -1.0f) return;
         if (dx < -30.f) {
-            // Player restarted attempt inside playtest; reset trace cleanly
             m_samples.clear();
             m_inputs.clear();
         }
@@ -95,7 +95,6 @@ GameplayAnalysisReport GameplayAnalyzer::analyze() const {
     rep.totalClicks = static_cast<int>(pressTimes.size());
     rep.averageCPS = static_cast<float>(rep.totalClicks) / rep.durationSec;
 
-    // Peak 1-second CPS sliding window
     float peak = 0.f;
     for (size_t i = 0; i < pressTimes.size(); ++i) {
         size_t j = i;
@@ -106,7 +105,6 @@ GameplayAnalysisReport GameplayAnalyzer::analyze() const {
     }
     rep.peakCPS = peak;
 
-    // Rhythm consistency from inter-click intervals
     if (pressTimes.size() >= 3) {
         std::vector<float> intervals;
         for (size_t i = 1; i < pressTimes.size(); ++i) {
@@ -125,7 +123,6 @@ GameplayAnalysisReport GameplayAnalyzer::analyze() const {
         rep.rhythmConsistency = 0.65f;
     }
 
-    // Height & dominant gamemode stats
     float minY = 1e9f, maxY = -1e9f, sumY = 0.f;
     std::array<int, 8> modeCounts{};
     int modeSwitches = 0;
@@ -152,26 +149,53 @@ GameplayAnalysisReport GameplayAnalyzer::analyze() const {
     }
     rep.dominantMode = static_cast<ActiveGamemode>(bestIdx);
 
-    // Estimate natural difficulty rating from CPS, verticality, and mode changes
-    float score = rep.averageCPS * 1.15f
-                + rep.peakCPS * 0.45f
-                + (rep.verticalSpan / 180.f) * 1.2f
-                + static_cast<float>(modeSwitches) * 0.7f;
+    float score = rep.averageCPS * 1.4f
+                + rep.peakCPS * 0.55f
+                + (rep.verticalSpan / 160.f) * 1.3f
+                + static_cast<float>(modeSwitches) * 0.8f;
 
-    int stars = std::clamp(static_cast<int>(std::round(score + 1.5f)), 2, 10);
-    rep.estimatedStars = stars;
+    int idx = std::clamp(static_cast<int>(std::round(score)), 0, 13);
+    rep.suggestedDifficultyIdx = idx;
 
-    if (stars <= 2) rep.difficultyLabel = "Easy 2*";
-    else if (stars == 3) rep.difficultyLabel = "Normal 3*";
-    else if (stars <= 5) rep.difficultyLabel = "Hard 4-5*";
-    else if (stars <= 7) rep.difficultyLabel = "Harder 6-7*";
-    else if (stars <= 9) rep.difficultyLabel = "Insane 8-9*";
-    else rep.difficultyLabel = "Demon 10*";
+    static const char* kDiffNames[14] = {
+        "Auto 1*", "Easy 2*", "Normal 3*", "Hard 4*", "Hard 5*",
+        "Harder 6*", "Harder 7*", "Insane 8*", "Insane 9*",
+        "Easy Demon 10*", "Medium Demon 10*", "Hard Demon 10*",
+        "Insane Demon 10*", "Extreme Demon 10*"
+    };
+    rep.difficultyLabel = kDiffNames[idx];
 
-    if (rep.rhythmConsistency > 0.72f) rep.styleSummary = "Syncopated Beat-Sync";
-    else if (rep.verticalSpan > 210.f) rep.styleSummary = "High-Verticality Dynamic";
-    else if (rep.averageCPS > 4.2f) rep.styleSummary = "Fast-Paced Technical";
-    else rep.styleSummary = "Sightreadable Flow";
+    if (rep.rhythmConsistency > 0.72f) rep.styleSummary = "Beat-Synced Flow";
+    else if (rep.verticalSpan > 210.f) rep.styleSummary = "High-Verticality";
+    else if (rep.averageCPS > 4.2f) rep.styleSummary = "Fast Technical";
+    else rep.styleSummary = "Sightreadable";
 
     return rep;
+}
+
+std::vector<SavedSongEntry> GameplayAnalyzer::getSavedLibrarySongs() {
+    std::vector<SavedSongEntry> result;
+    auto mdm = MusicDownloadManager::sharedState();
+    if (!mdm) return result;
+
+    auto arr = mdm->getDownloadedSongs();
+    if (!arr) return result;
+
+    for (unsigned int i = 0; i < arr->count(); ++i) {
+        if (auto info = typeinfo_cast<SongInfoObject*>(arr->objectAtIndex(i))) {
+            SavedSongEntry entry;
+            entry.songID = info->m_songID;
+            entry.title = info->m_songName.empty()
+                ? fmt::format("Custom Song #{}", info->m_songID)
+                : std::string(info->m_songName);
+            entry.artist = info->m_artistName.empty()
+                ? "Unknown Artist"
+                : std::string(info->m_artistName);
+            entry.sizeText = info->m_fileSize.empty()
+                ? "Saved"
+                : std::string(info->m_fileSize);
+            result.push_back(entry);
+        }
+    }
+    return result;
 }
