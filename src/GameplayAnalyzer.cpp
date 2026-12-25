@@ -1,16 +1,13 @@
 #include "GameplayAnalyzer.hpp"
-#include <Geode/Geode.hpp>
 #include <numeric>
 #include <array>
-
-using namespace geode::prelude;
 
 GameplayAnalyzer& GameplayAnalyzer::get() {
     static GameplayAnalyzer instance;
     return instance;
 }
 
-void GameplayAnalyzer::beginSession(float startX) {
+void GameplayAnalyzer::beginSession(float) {
     m_samples.clear();
     m_inputs.clear();
     m_recording = true;
@@ -149,53 +146,26 @@ GameplayAnalysisReport GameplayAnalyzer::analyze() const {
     }
     rep.dominantMode = static_cast<ActiveGamemode>(bestIdx);
 
-    float score = rep.averageCPS * 1.4f
+    // Map into 1..15 preset scale (Auto 1* through Extreme Demon 10*)
+    float score = rep.averageCPS * 1.35f
                 + rep.peakCPS * 0.55f
                 + (rep.verticalSpan / 160.f) * 1.3f
-                + static_cast<float>(modeSwitches) * 0.8f;
+                + static_cast<float>(modeSwitches) * 0.75f;
 
-    int idx = std::clamp(static_cast<int>(std::round(score)), 0, 13);
-    rep.suggestedDifficultyIdx = idx;
+    int preset = std::clamp(static_cast<int>(std::round(score + 1.5f)), 1, 15);
+    rep.estimatedPresetIdx = preset;
 
-    static const char* kDiffNames[14] = {
-        "Auto 1*", "Easy 2*", "Normal 3*", "Hard 4*", "Hard 5*",
+    static const char* kLabels[] = {
+        "Auto (Skill)", "Auto 1*", "Easy 2*", "Normal 3*", "Hard 4*", "Hard 5*",
         "Harder 6*", "Harder 7*", "Insane 8*", "Insane 9*",
-        "Easy Demon 10*", "Medium Demon 10*", "Hard Demon 10*",
-        "Insane Demon 10*", "Extreme Demon 10*"
+        "Easy Demon", "Medium Demon", "Hard Demon", "Insane Demon", "Extreme Demon"
     };
-    rep.difficultyLabel = kDiffNames[idx];
+    rep.difficultyLabel = kLabels[std::clamp(preset, 1, 14)];
 
-    if (rep.rhythmConsistency > 0.72f) rep.styleSummary = "Beat-Synced Flow";
+    if (rep.rhythmConsistency > 0.72f) rep.styleSummary = "Beat-Sync Flow";
     else if (rep.verticalSpan > 210.f) rep.styleSummary = "High-Verticality";
-    else if (rep.averageCPS > 4.2f) rep.styleSummary = "Fast Technical";
+    else if (rep.averageCPS > 4.5f) rep.styleSummary = "Technical CPS";
     else rep.styleSummary = "Sightreadable";
 
     return rep;
-}
-
-std::vector<SavedSongEntry> GameplayAnalyzer::getSavedLibrarySongs() {
-    std::vector<SavedSongEntry> result;
-    auto mdm = MusicDownloadManager::sharedState();
-    if (!mdm) return result;
-
-    auto arr = mdm->getDownloadedSongs();
-    if (!arr) return result;
-
-    for (unsigned int i = 0; i < arr->count(); ++i) {
-        if (auto info = typeinfo_cast<SongInfoObject*>(arr->objectAtIndex(i))) {
-            SavedSongEntry entry;
-            entry.songID = info->m_songID;
-            entry.title = info->m_songName.empty()
-                ? fmt::format("Custom Song #{}", info->m_songID)
-                : std::string(info->m_songName);
-            entry.artist = info->m_artistName.empty()
-                ? "Unknown Artist"
-                : std::string(info->m_artistName);
-            entry.sizeText = (info->m_fileSize > 0.f)
-                ? fmt::format("{:.2f}MB", info->m_fileSize)
-                : "Saved";
-            result.push_back(entry);
-        }
-    }
-    return result;
 }
