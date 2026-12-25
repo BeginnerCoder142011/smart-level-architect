@@ -1,0 +1,40 @@
+{
+  "geode": "6.1.0",
+  "gd": {
+    "win": "2.2091",
+    "android": "2.2091",
+    "mac": "2.2091",
+    "ios": "2.2091"
+  },
+  "id": "custom.smart_level_architect",
+  "name": "Smart Level Architect",
+  "version": "v1.0.0",
+  "developer": "CommunityBuilder",
+  "description": "Gameplay-aware layout & deco generator for GD 2.2091. Analyzes your actual editor playtests, calculates skill/rhythm metrics, and generates 100% human-beatable layouts with optional Neon/Tech decoration.",
+  "repository": "https://github.com/your-username/smart-level-architect",
+  "tags": ["editor", "utility", "enhancement"],
+  "settings": {
+    "default-bpm": {
+      "name": "Default Song BPM",
+      "description": "Beats per minute used to align portals, orbs, and color pulses.",
+      "type": "int",
+      "default": 130,
+      "min": 60,
+      "max": 300
+    },
+    "fairness-margin": {
+      "name": "Playability Fairness Margin",
+      "description": "Extra safe clearance (in editor units) carved around the verified player path. Higher = more sightreadable and forgiving.",
+      "type": "int",
+      "default": 18,
+      "min": 8,
+      "max": 45
+    },
+    "include-deco": {
+      "name": "Enable Auto-Deco Pass",
+      "description": "Adds 3DL bevel details, glowing edge trim, sawblade pillar cores, and BPM-synced color pulse triggers.",
+      "type": "bool",
+      "default": true
+    }
+  }
+}
