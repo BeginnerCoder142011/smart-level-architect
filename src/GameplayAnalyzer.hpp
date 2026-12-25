@@ -15,11 +15,13 @@ enum class ActiveGamemode {
     Swing = 7
 };
 
-struct SavedSongEntry {
-    int songID = 0;
-    std::string title;
-    std::string artist;
-    std::string sizeText;
+enum class DecoTheme {
+    LayoutOnly = 0,
+    NeonTech = 1,
+    ModernGlow = 2,
+    Classic19 = 3,
+    CyberGrid = 4,
+    MinimalistClean = 5
 };
 
 struct TrajectorySample {
@@ -54,9 +56,9 @@ struct GameplayAnalysisReport {
     float avgHeight = 105.f;
     float verticalSpan = 0.f;
     ActiveGamemode dominantMode = ActiveGamemode::Cube;
-    int suggestedDifficultyIdx = 4; // Index into 14-tier difficulty list
+    int estimatedPresetIdx = 5; // Maps to DifficultyPreset index
     std::string difficultyLabel = "Hard 5*";
-    std::string styleSummary = "Sightreadable Flow";
+    std::string styleSummary = "Balanced Flow";
 };
 
 class GameplayAnalyzer {
@@ -75,9 +77,6 @@ public:
 
     GameplayAnalysisReport analyze() const;
     bool sampleAtX(float targetX, TrajectorySample& outSample) const;
-
-    // Reads downloaded/saved custom songs directly from GD's MusicDownloadManager
-    static std::vector<SavedSongEntry> getSavedLibrarySongs();
 
 private:
     GameplayAnalyzer() = default;
