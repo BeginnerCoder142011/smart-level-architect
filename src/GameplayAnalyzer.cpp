@@ -191,9 +191,9 @@ std::vector<SavedSongEntry> GameplayAnalyzer::getSavedLibrarySongs() {
             entry.artist = info->m_artistName.empty()
                 ? "Unknown Artist"
                 : std::string(info->m_artistName);
-            entry.sizeText = info->m_fileSize.empty()
-                ? "Saved"
-                : std::string(info->m_fileSize);
+            entry.sizeText = (info->m_fileSize > 0.f)
+                ? fmt::format("{:.2f}MB", info->m_fileSize)
+                : "Saved";
             result.push_back(entry);
         }
     }
